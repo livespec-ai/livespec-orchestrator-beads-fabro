@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.346.7](https://github.com/livespec-ai/livespec-orchestrator-beads-fabro/compare/v0.346.6...v0.346.7) (2026-12-04)
+
+
+### Bug Fixes
+
+* a new dispatch no longer re-exports every host span file line it already sent (bd-ib-xkwdap) ([f899be4](https://github.com/livespec-ai/livespec-orchestrator-beads-fabro/commit/f899be4cbbfa5917068dda3ea6169cb4d54196df))
+* the OTLP receiver stops exporting factory Codex spans that carry no token or usage count (bd-ib-xkwdap) ([2e7b903](https://github.com/livespec-ai/livespec-orchestrator-beads-fabro/commit/2e7b903b4f6f81a51f260f3e1c8e7cf0540326f2))
+
 ## [0.346.6](https://github.com/livespec-ai/livespec-orchestrator-beads-fabro/compare/v0.346.5...v0.346.6) (2026-11-24)
 
 
