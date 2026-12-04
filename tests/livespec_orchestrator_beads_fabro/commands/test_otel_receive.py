@@ -1516,3 +1516,50 @@ def test_receiver_preserves_codex_handle_responses_cache_token_counts(
     assert _attrs_of(span=forwarded[0]) == {
         key: {"intValue": value} for key, value in expected.items()
     }
+
+
+def test_receiver_does_not_export_codex_spans_without_counts(tmp_path: Path) -> None:
+    """A factory Codex span with no token count costs no Honeycomb event (bd-ib-xkwdap)."""
+    exporter = _FakeExporter()
+    receiver = OtelReceiver(
+        config=ReceiverConfig(host="127.0.0.1", port=0),
+        exporter=exporter,
+        heartbeat=HeartbeatSink(path=tmp_path / "hb.json"),
+    )
+    receiver.start()
+    try:
+        counted = {
+            "key": "gen_ai.usage.input_tokens",
+            "value": {"intValue": "5"},
+        }
+        body = {
+            "resourceSpans": [
+                {
+                    "resource": {
+                        "attributes": [
+                            _attr_entry(key="service.name", string_value="codex-app-server")
+                        ]
+                    },
+                    "scopeSpans": [
+                        {
+                            "spans": [
+                                {"name": "receiving", "attributes": []},
+                                {"name": "handle_responses", "attributes": [counted]},
+                            ]
+                        }
+                    ],
+                }
+            ]
+        }
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{receiver.bound_port}/v1/traces",
+            data=json.dumps(body).encode(),
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
+            assert response.status == _HTTP_OK
+    finally:
+        receiver.stop()
+
+    names = [span["name"] for spans, _dataset in exporter.calls for span in spans]
+    assert names == ["handle_responses"]
