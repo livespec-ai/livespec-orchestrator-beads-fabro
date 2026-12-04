@@ -47,6 +47,7 @@ from livespec_orchestrator_beads_fabro.commands._otel_parse import (
     ingested_spans_from_trace_request,
 )
 from livespec_orchestrator_beads_fabro.commands._otel_scrub import scrub
+from livespec_orchestrator_beads_fabro.commands._otel_span_volume import is_exported_span
 from livespec_orchestrator_beads_fabro.effects import AttemptFailure, attempt
 
 __all__: list[str] = [
@@ -293,9 +294,9 @@ class OtelReceiver:
             keys = correlation_keys_from_attrs(span=ingested.span)
             triple = self.join.backfill(keys=keys)
             enriched = enrich_span(span=ingested.span, triple=triple)
-            if enriched is None:
-                continue
             dataset = honeycomb_dataset_for(resource_attrs=ingested.resource_attrs)
+            if enriched is None or not is_exported_span(dataset=dataset, span=enriched):
+                continue
             per_dataset.setdefault(dataset, []).append((enriched, ingested.resource_attrs))
         export_results: dict[str, bool] = {}
         successful_run_turn_exports = 0
