@@ -66,6 +66,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, cast
 
+from livespec_orchestrator_beads_fabro.commands import _otel_enrich_cursor as cursor
 from livespec_orchestrator_beads_fabro.commands._claude_cache_lifetimes import (
     cache_write_lifetimes,
 )
@@ -396,7 +397,7 @@ class EnrichStage:
         return self._forward_once()
 
     def _forward_once(self) -> ForwardResult:
-        tail = tail_spans(spans_path=self.spans_path, offset=self.offset)
+        tail = cursor.tail_unexported(spans_path=self.spans_path, offset=self.offset)
         # First pass: learn correlation keys from every ingested span so a
         # later span in the SAME batch can backfill from an earlier one.
         for ingested in tail.spans:
@@ -419,6 +420,7 @@ class EnrichStage:
             if not self.exporter.export(spans=tuple(batch), dataset=dataset):
                 exported = False
         self.offset = tail.offset
+        cursor.record(spans_path=self.spans_path, tail=tail, exported=exported)
         return ForwardResult(
             ingested=len(tail.spans),
             forwarded=forwarded,
